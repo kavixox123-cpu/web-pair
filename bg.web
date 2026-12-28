@@ -1,17 +1,1 @@
-
-const email = process.env.MEGA_EMAIL?.trim();
-const password = process.env.MEGA_PASSWORD;
-
-export function checkMegaConfig() {
-    if (!email || !password) {
-        return {
-            configured: false,
-            message: "MEGA credentials are missing in Replit Secrets."
-        };
-    }
-
-    return {
-        configured: true,
-        message: "MEGA configuration is available."
-    };
-}
+https://github.com/kavixox123-cpu/kavi-x-pro/blob/main/image/IMG-20261226-WA0001.jpg
