@@ -18,6 +18,9 @@ const logger = pino({ level: "warn" });
 const SESSION_DIR = path.join(process.cwd(), "sessions");
 const activeSessions = new Map();
 
+const sleep = (ms) =>
+    new Promise(resolve => setTimeout(resolve, ms));
+
 function validateNumber(number) {
     if (!number || typeof number !== "string") {
         return null;
@@ -38,23 +41,90 @@ function validateNumber(number) {
     return phone.getNumber("e164").replace("+", "");
 }
 
+function getPairingCode(socket, number) {
+    return new Promise((resolve, reject) => {
+        let requested = false;
+        let finished = false;
+        let timer;
+
+        const cleanup = () => {
+            clearTimeout(timer);
+            socket.ev.off("connection.update", onUpdate);
+        };
+
+        const fail = (error) => {
+            if (finished) return;
+
+            finished = true;
+            cleanup();
+            reject(error);
+        };
+
+        const onUpdate = async (update) => {
+            if (update.connection === "close") {
+                fail(new Error("WhatsApp connection closed."));
+                return;
+            }
+
+            if (
+                update.connection === "connecting" &&
+                !requested
+            ) {
+                requested = true;
+
+                try {
+                    // Allow the WebSocket to initialize.
+                    await sleep(3000);
+
+                    if (finished) return;
+
+                    const code =
+                        await socket.requestPairingCode(number);
+
+                    if (!code) {
+                        throw new Error(
+                            "Pairing code was not generated."
+                        );
+                    }
+
+                    finished = true;
+                    cleanup();
+                    resolve(code);
+
+                } catch (error) {
+                    fail(error);
+                }
+            }
+        };
+
+        socket.ev.on("connection.update", onUpdate);
+
+        timer = setTimeout(() => {
+            fail(
+                new Error("Pairing request timed out. Try again.")
+            );
+        }, 30000);
+    });
+}
+
 router.get("/", async (req, res) => {
     let number;
+    let socket;
 
     try {
         number = validateNumber(req.query.number);
 
         if (!number) {
             return res.status(400).json({
-                error: "Invalid phone number",
-                message: "Enter a valid number with country code."
+                status: "error",
+                message: "Enter a valid phone number with country code."
             });
         }
 
         if (activeSessions.has(number)) {
             return res.status(409).json({
-                error: "Pairing already active",
-                message: "This number already has an active pairing request."
+                status: "error",
+                message: "Pairing is already active for this number."
             });
         }
 
@@ -65,17 +135,19 @@ router.get("/", async (req, res) => {
 
         if (state.creds.registered) {
             return res.status(409).json({
-                error: "Already registered",
+                status: "error",
                 message: "This session is already linked."
             });
         }
 
         console.log("[KAVI X PRO] Starting connection...");
 
-        const { version } = await fetchLatestBaileysVersion();
+        const { version } =
+            await fetchLatestBaileysVersion();
 
-        const socket = makeWASocket({
+        socket = makeWASocket({
             version,
+
             auth: {
                 creds: state.creds,
                 keys: makeCacheableSignalKeyStore(
@@ -83,10 +155,14 @@ router.get("/", async (req, res) => {
                     logger
                 )
             },
+
             logger,
+
             browser: Browsers.windows("Chrome"),
+
             printQRInTerminal: false,
             markOnlineOnConnect: false,
+
             connectTimeoutMs: 60000,
             defaultQueryTimeoutMs: 60000,
             keepAliveIntervalMs: 30000
@@ -98,13 +174,16 @@ router.get("/", async (req, res) => {
 
         socket.ev.on("connection.update", (update) => {
             if (update.connection === "open") {
-                console.log("[KAVI X PRO] WhatsApp connected.");
+                console.log(
+                    "[KAVI X PRO] WhatsApp connected successfully."
+                );
             }
 
             if (update.connection === "close") {
                 console.log(
                     "[KAVI X PRO] Connection closed:",
-                    update.lastDisconnect?.error?.message || "Unknown"
+                    update.lastDisconnect?.error?.message ||
+                    "Unknown error"
                 );
 
                 if (activeSessions.get(number) === socket) {
@@ -113,31 +192,44 @@ router.get("/", async (req, res) => {
             }
         });
 
-        // Ask Baileys for the pairing code.
-        const pairingCode = await socket.requestPairingCode(number);
+        // Wait for the connection before requesting the code.
+        const pairingCode =
+            await getPairingCode(socket, number);
 
         const formattedCode =
-            pairingCode.match(/.{1,4}/g)?.join("-") || pairingCode;
+            pairingCode.match(/.{1,4}/g)?.join("-") ||
+            pairingCode;
 
         console.log("[KAVI X PRO] Pairing code generated.");
 
         return res.status(200).json({
             status: "success",
             code: formattedCode,
-            message: "Pairing code generated. Enter it in WhatsApp Linked Devices."
+            message: "Pairing code generated successfully."
         });
 
     } catch (error) {
-        console.error("[KAVI X PRO] Pair error:", error);
+        console.error(
+            "[KAVI X PRO] Pairing error:",
+            error
+        );
 
-        if (number && activeSessions.has(number)) {
+        if (number && activeSessions.get(number) === socket) {
             activeSessions.delete(number);
+        }
+
+        if (socket) {
+            try {
+                socket.end(error);
+            } catch (_) {}
         }
 
         if (!res.headersSent) {
             return res.status(503).json({
-                error: "Pairing failed",
-                message: error.message || "Unable to generate pairing code."
+                status: "error",
+                message:
+                    error.message ||
+                    "Unable to generate pairing code."
             });
         }
     }
