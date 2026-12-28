@@ -1,58 +1,85 @@
 
 import * as mega from "megajs";
 import fs from "fs";
+import dotenv from "dotenv";
 
-// Mega authentication credentials
+dotenv.config({ path: "./config.env" });
+
 const auth = {
-    email: "kavixox124@gmail.com ", // your mega account login email
-    password: "Kavi@890@", // your mega account login password
+    email: process.env.MEGA_EMAIL?.trim(),
+    password: process.env.MEGA_PASSWORD,
     userAgent:
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/42.0.2311.135 Safari/537.36 Edge/12.246",
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
+};
+
+const validateAuth = () => {
+    if (!auth.email || !auth.password) {
+        throw new Error("MEGA credentials missing.");
+    }
 };
 
 export const upload = (filePath, fileName) => {
     return new Promise((resolve, reject) => {
+        let storage;
+        let finished = false;
+
+        const cleanup = () => {
+            try {
+                storage?.close();
+            } catch (_) {}
+        };
+
+        const fail = (error) => {
+            if (finished) return;
+            finished = true;
+            cleanup();
+            reject(error);
+        };
+
         try {
-            const storage = new mega.Storage(auth, (err) => {
-                if (err) {
-                    reject(err);
-                    return;
-                }
+            validateAuth();
+
+            if (!fs.existsSync(filePath)) {
+                return reject(new Error("File not found."));
+            }
+
+            storage = new mega.Storage(auth);
+
+            storage.once("error", fail);
+
+            storage.once("ready", () => {
+                if (finished) return;
 
                 const readStream = fs.createReadStream(filePath);
 
                 const uploadStream = storage.upload({
                     name: fileName,
-                    allowUploadBuffering: true,
+                    allowUploadBuffering: true
                 });
 
-                readStream.pipe(uploadStream);
+                readStream.once("error", fail);
+                uploadStream.once("error", fail);
 
-                uploadStream.on("complete", (file) => {
-                    file.link((err, url) => {
-                        if (err) {
-                            reject(err);
-                        } else {
-                            storage.close();
-                            resolve(url);
+                uploadStream.once("complete", (file) => {
+                    if (finished) return;
+
+                    file.link((error, url) => {
+                        if (error) {
+                            fail(error);
+                            return;
                         }
+
+                        finished = true;
+                        cleanup();
+                        resolve(url);
                     });
                 });
 
-                uploadStream.on("error", (error) => {
-                    reject(error);
-                });
-
-                readStream.on("error", (error) => {
-                    reject(error);
-                });
+                readStream.pipe(uploadStream);
             });
 
-            storage.on("error", (error) => {
-                reject(error);
-            });
-        } catch (err) {
-            reject(err);
+        } catch (error) {
+            fail(error);
         }
     });
 };
@@ -60,24 +87,24 @@ export const upload = (filePath, fileName) => {
 export const download = (url) => {
     return new Promise((resolve, reject) => {
         try {
+            if (!url) {
+                return reject(new Error("MEGA URL required."));
+            }
+
             const file = mega.File.fromURL(url);
 
-            file.loadAttributes((err) => {
-                if (err) {
-                    reject(err);
-                    return;
-                }
+            file.loadAttributes((error) => {
+                if (error) return reject(error);
 
-                file.downloadBuffer((err, buffer) => {
-                    if (err) {
-                        reject(err);
-                    } else {
-                        resolve(buffer);
-                    }
+                file.downloadBuffer((error, buffer) => {
+                    if (error) return reject(error);
+
+                    resolve(buffer);
                 });
             });
-        } catch (err) {
-            reject(err);
+
+        } catch (error) {
+            reject(error);
         }
     });
 };
