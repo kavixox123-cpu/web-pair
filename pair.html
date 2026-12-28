@@ -1,462 +1,435 @@
-<!doctype```html
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#071a35">
-  <title>KAVI X PRO | WhatsApp Pairing</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <link rel="stylesheet"
-    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<title>KAVI X PRO | WhatsApp Bot</title>
 
-  <style>
-    :root {
-      --blue: #168cff;
-      --cyan: #55d9ff;
-      --bg: #061426;
-      --glass: rgba(17, 49, 83, .48);
-      --border: rgba(135, 204, 255, .2);
-      --white: #f4f9ff;
-    }
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
 
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+body {
+    min-height: 100vh;
+    background:
+        linear-gradient(
+            90deg,
+            rgba(5, 0, 5, .88),
+            rgba(15, 0, 8, .45),
+            rgba(5, 0, 5, .85)
+        ),
+        url("bg.webp") center / cover fixed;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 22px;
+}
 
-    body {
-      font-family: Inter, Arial, sans-serif;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      color: var(--white);
-      background:
-        radial-gradient(circle at 15% 20%, #123f73 0, transparent 35%),
-        radial-gradient(circle at 85% 80%, #075b88 0, transparent 35%),
-        linear-gradient(135deg, #030b18, #071d38, #061426);
-      overflow-x: hidden;
-    }
+.container {
+    width: 100%;
+    max-width: 440px;
+    padding: 30px 24px;
+    text-align: center;
+    background: rgba(12, 5, 12, .82);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 35, 65, .7);
+    border-radius: 22px;
+    box-shadow: 0 0 35px rgba(255, 0, 45, .25);
+}
 
-    body::before,
-    body::after {
-      content: "";
-      position: fixed;
-      width: 230px;
-      height: 230px;
-      border-radius: 50%;
-      filter: blur(90px);
-      opacity: .25;
-      z-index: -1;
-      animation: float 7s infinite alternate ease-in-out;
-    }
+.logo {
+    font-size: 34px;
+    font-weight: 900;
+    letter-spacing: 3px;
+    font-style: italic;
+    color: white;
+    text-shadow: 0 0 12px #ff1744;
+}
 
-    body::before {
-      background: #008cff;
-      top: 5%;
-      left: -80px;
-    }
+.logo span {
+    color: #ff234d;
+}
 
-    body::after {
-      background: #00d5ff;
-      bottom: 0;
-      right: -80px;
-      animation-delay: 2s;
-    }
+.subtitle {
+    margin-top: 9px;
+    margin-bottom: 25px;
+    color: #d9aab5;
+    font-size: 12px;
+    letter-spacing: 3px;
+}
 
-    @keyframes float {
-      to { transform: translateY(50px) translateX(30px); }
-    }
+.line {
+    height: 2px;
+    width: 75%;
+    margin: 0 auto 25px;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #ff1744,
+        transparent
+    );
+}
 
+.tabs {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.tab {
+    flex: 1;
+    padding: 14px 8px;
+    border-radius: 12px;
+    border: 1px solid #8e1934;
+    background: #210b15;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    transition: .3s;
+}
+
+.tab.active {
+    background: linear-gradient(135deg, #ff1744, #a0002b);
+    box-shadow: 0 0 18px #ff174477;
+    border-color: #ff4264;
+}
+
+.description {
+    color: #d8c1c7;
+    font-size: 13px;
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+.input-label {
+    display: block;
+    text-align: left;
+    color: #ffc0cd;
+    font-size: 13px;
+    margin-bottom: 9px;
+}
+
+input {
+    width: 100%;
+    padding: 16px;
+    border-radius: 11px;
+    border: 1px solid #9e2944;
+    background: rgba(8, 3, 8, .95);
+    color: white;
+    font-size: 15px;
+    outline: none;
+    margin-bottom: 17px;
+}
+
+input:focus {
+    border-color: #ff3157;
+    box-shadow: 0 0 12px #ff174455;
+}
+
+input::placeholder {
+    color: #987c85;
+}
+
+.generate, .copy {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #ff1744, #a0002b);
+    color: white;
+    font-weight: bold;
+    font-size: 15px;
+    cursor: pointer;
+    box-shadow: 0 0 17px #ff174455;
+    transition: .3s;
+}
+
+.generate:hover, .copy:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 25px #ff1744aa;
+}
+
+button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.result {
+    display: none;
+    margin-top: 23px;
+    padding: 20px;
+    border: 1px solid #a82b45;
+    border-radius: 15px;
+    background: rgba(7, 2, 8, .9);
+}
+
+.result h3 {
+    color: #ffc1cd;
+    font-size: 15px;
+}
+
+#code {
+    color: #ff4264;
+    font-size: 26px;
+    font-weight: bold;
+    letter-spacing: 4px;
+    margin: 17px 0;
+    overflow-wrap: anywhere;
+    text-shadow: 0 0 13px #ff1744;
+}
+
+#qrImage {
+    display: block;
+    width: 220px;
+    max-width: 100%;
+    margin: 16px auto;
+    padding: 8px;
+    background: white;
+    border-radius: 10px;
+}
+
+#message {
+    margin-top: 17px;
+    color: #e7b6c1;
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.footer {
+    margin-top: 25px;
+    color: #9c7580;
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+.hidden {
+    display: none !important;
+}
+
+@media(max-width: 400px) {
     .container {
-      width: 100%;
-      max-width: 440px;
-      padding: 22px;
-      border-radius: 28px;
-      background: var(--glass);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      box-shadow:
-        0 20px 60px rgba(0,0,0,.4),
-        inset 0 1px 1px rgba(255,255,255,.12);
-      position: relative;
-      overflow: hidden;
+        padding: 25px 17px;
     }
 
-    .container::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 10%;
-      width: 80%;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, #61caff, transparent);
+    .logo {
+        font-size: 29px;
     }
-
-    .header {
-      text-align: center;
-      margin-bottom: 24px;
-    }
-
-    .banner {
-      height: 175px;
-      width: 100%;
-      border-radius: 19px;
-      margin-bottom: 19px;
-      background:
-        linear-gradient(180deg, rgba(3,12,27,.05), rgba(3,12,27,.5)),
-        url("kavi-banner.webp") center 42% / cover no-repeat;
-      border: 1px solid rgba(105,190,255,.3);
-      box-shadow: 0 8px 30px rgba(0,130,255,.17);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .banner::after {
-      content: "KAVI X PRO";
-      position: absolute;
-      bottom: 12px;
-      left: 0;
-      right: 0;
-      text-align: center;
-      font-size: 23px;
-      font-weight: 900;
-      letter-spacing: 4px;
-      color: white;
-      text-shadow: 0 0 15px #008cff;
-    }
-
-    .title {
-      font-size: 29px;
-      font-weight: 900;
-      letter-spacing: 2px;
-      background: linear-gradient(90deg, #fff, #60caff, #168cff);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      margin-bottom: 8px;
-    }
-
-    .subtitle {
-      color: #a8cce9;
-      font-size: 13px;
-      letter-spacing: 1px;
-    }
-
-    .status {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 7px 13px;
-      margin-top: 14px;
-      border-radius: 30px;
-      background: rgba(0,180,120,.1);
-      border: 1px solid rgba(0,255,170,.2);
-      color: #68ffc0;
-      font-size: 11px;
-    }
-
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      background: #25e99b;
-      border-radius: 50%;
-      box-shadow: 0 0 10px #25e99b;
-    }
-
-    .social-icons {
-      display: flex;
-      justify-content: center;
-      gap: 13px;
-      margin: 21px 0;
-    }
-
-    .social-icons a {
-      width: 42px;
-      height: 42px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 13px;
-      text-decoration: none;
-      color: white;
-      background: rgba(255,255,255,.08);
-      border: 1px solid var(--border);
-      transition: .3s;
-    }
-
-    .social-icons a:hover {
-      transform: translateY(-5px);
-      background: rgba(22,140,255,.3);
-      box-shadow: 0 0 20px rgba(22,140,255,.4);
-    }
-
-    .toggle-container {
-      display: flex;
-      padding: 5px;
-      gap: 5px;
-      background: rgba(0,0,0,.2);
-      border: 1px solid var(--border);
-      border-radius: 15px;
-      margin-bottom: 23px;
-    }
-
-    .toggle-option {
-      flex: 1;
-      text-align: center;
-      padding: 13px 5px;
-      border-radius: 11px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 700;
-      color: #9bbbd9;
-      transition: .3s;
-    }
-
-    .toggle-option.active {
-      color: white;
-      background: linear-gradient(135deg, #0876e9, #16baff);
-      box-shadow: 0 4px 18px rgba(0,140,255,.3);
-    }
-
-    .input-group {
-      margin-bottom: 18px;
-    }
-
-    .input-group.hidden,
-    .generate-btn.hidden {
-      display: none;
-    }
-
-    .input-label {
-      display: block;
-      font-size: 12px;
-      color: #c2def4;
-      margin-bottom: 10px;
-    }
-
-    .input-field {
-      width: 100%;
-      padding: 15px;
-      border-radius: 13px;
-      outline: none;
-      color: white;
-      font-size: 15px;
-      background: rgba(0,0,0,.22);
-      border: 1px solid var(--border);
-      transition: .3s;
-    }
-
-    .input-field::placeholder {
-      color: #7699bb;
-    }
-
-    .input-field:focus {
-      border-color: var(--cyan);
-      box-shadow: 0 0 15px rgba(0,170,255,.2);
-    }
-
-    button {
-      font-family: inherit;
-    }
-
-    .generate-btn {
-      width: 100%;
-      padding: 15px;
-      border: none;
-      border-radius: 13px;
-      color: white;
-      background: linear-gradient(110deg, #0875ed, #16baff);
-      font-size: 14px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: .3s;
-      box-shadow: 0 7px 22px rgba(0,130,255,.25);
-      margin-bottom: 17px;
-    }
-
-    .generate-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 30px rgba(0,150,255,.4);
-    }
-
-    .generate-btn:disabled {
-      opacity: .6;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    .code-display {
-      min-height: 58px;
-      padding: 15px;
-      margin-bottom: 15px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      border-radius: 14px;
-      background: rgba(0,0,0,.2);
-      border: 1px solid var(--border);
-      color: #b9dfff;
-      font-size: 14px;
-      overflow-wrap: anywhere;
-    }
-
-    .success-message {
-      color: #65ffc1;
-      font-weight: 800;
-    }
-
-    .error-message {
-      color: #ff7777;
-    }
-
-    .qr-display {
-      display: none;
-      text-align: center;
-      padding: 20px;
-      margin-bottom: 15px;
-      border-radius: 16px;
-      background: rgba(255,255,255,.06);
-      border: 1px solid var(--border);
-    }
-
-    .qr-image {
-      width: 100%;
-      max-width: 260px;
-      padding: 10px;
-      border-radius: 13px;
-      background: white;
-      margin-bottom: 14px;
-    }
-
-    .qr-instructions {
-      font-size: 12px;
-      color: #b8d8f5;
-      line-height: 1.7;
-      white-space: pre-line;
-    }
-
-    .copy-btn {
-      width: 100%;
-      padding: 14px;
-      border-radius: 13px;
-      border: 1px solid rgba(85,180,255,.25);
-      background: rgba(255,255,255,.07);
-      color: white;
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
-      transition: .3s;
-    }
-
-    .copy-btn:hover {
-      background: rgba(22,140,255,.2);
-      border-color: var(--cyan);
-    }
-
-    .loading {
-      display: none;
-      text-align: center;
-      padding: 15px;
-      color: var(--cyan);
-    }
-
-    .loading i {
-      font-size: 25px;
-      animation: spin 1s linear infinite;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
-    .footer {
-      text-align: center;
-      margin-top: 24px;
-      padding-top: 17px;
-      border-top: 1px solid var(--border);
-      color: #7598b9;
-      font-size: 11px;
-      line-height: 1.8;
-    }
-
-    .footer strong {
-      color: #65caff;
-    }
-
-    @media(max-width:480px) {
-      body { padding: 12px; }
-      .container { padding: 17px; border-radius: 23px; }
-      .banner { height: 155px; }
-      .title { font-size: 25px; }
-    }
-  </style>
+}
+</style>
 </head>
 
 <body>
 
-  <main class="container">
+<div class="container">
 
-    <header class="header">
+    <div class="logo">
+        KAVI <span>X PRO</span>
+    </div>
 
-      <div class="banner" role="img"
-        aria-label="KAVI X PRO artwork"></div>
+    <p class="subtitle">
+        THE POWERFUL WHATSAPP BOT
+    </p>
 
-      <h1 class="title">KAVI X PRO</h1>
-      <p class="subtitle">NEXT GENERATION WHATSAPP BOT</p>
+    <div class="line"></div>
 
-      <div class="status">
-        <span class="status-dot"></span>
-        PAIRING PANEL
-      </div>
+    <div class="tabs">
+        <button class="tab active" id="pairTab" type="button">
+            PAIR CODE
+        </button>
 
-      <div class="social-icons">
-        <a href="#" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
-        <a href="#" aria-label="Facebook"><i class="fab fa-facebook"></i></a>
-        <a href="#" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>
-        <a href="#" aria-label="GitHub"><i class="fab fa-github"></i></a>
-      </div>
+        <button class="tab" id="qrTab" type="button">
+            QR CODE
+        </button>
+    </div>
 
-    </header>
+    <p class="description" id="description">
+        Enter your WhatsApp number with country code to generate a pairing code.
+    </p>
 
-    <div class="toggle-container">
+    <form id="generatorForm">
 
-      <div class="toggle-option active" data-mode="pair">
-        <i class="fas fa-key"></i> Pair Code
-      </div>
+        <label class="input-label" for="phone">
+            WhatsApp Phone Number
+        </label>
 
-      <div class="toggle-option" data-mode="qr">
-        <i class="fas fa-qrcode"></i> QR Code
-      </div>
+        <input
+            type="tel"
+            id="phone"
+            placeholder="947XXXXXXXX"
+            autocomplete="tel"
+            required
+        >
+
+        <button class="generate" id="generateBtn" type="submit">
+            GENERATE PAIR CODE
+        </button>
+
+    </form>
+
+    <div class="result" id="result">
+
+        <h3 id="resultTitle">YOUR PAIR CODE</h3>
+
+        <div id="code"></div>
+
+        <img
+            id="qrImage"
+            class="hidden"
+            alt="WhatsApp QR Code"
+        >
+
+        <button class="copy" id="copyBtn" type="button">
+            COPY PAIR CODE
+        </button>
 
     </div>
 
-    <div class="input-group" id="inputGroup">
+    <p id="message" role="status" aria-live="polite"></p>
 
-      <label class="input-label" for="mobileNumber">
-        <i class="fas fa-phone"></i>
-        WhatsApp Number (Country Code Included)
-      </label>
-
-      <input
-        type="tel"
-        id="mobileNumber"
-        class="input-field"
-        placeholder="947XXXXXXXX"
-        autocomplete="tel"
-      />
-
+    <div class="footer">
+        © 2026 KAVI X PRO • ALL RIGHTS RESERVED
     </div>
 
-    <button class="generate-btn" id="submit">
-      <i class="fas fa-bolt"></i>
-      Generate Pair Code
-    </button>
+</div>
 
-    <div class="loading" id="loading">
-      <i class="fas fa-circle-notch"></i>
-      <p style="margin-top:10px;font-size
+<script>
+const form = document.getElementById("generatorForm");
+const phone = document.getElementById("phone");
+const generateBtn = document.getElementById("generateBtn");
+
+const pairTab = document.getElementById("pairTab");
+const qrTab = document.getElementById("qrTab");
+
+const result = document.getElementById("result");
+const resultTitle = document.getElementById("resultTitle");
+const code = document.getElementById("code");
+const qrImage = document.getElementById("qrImage");
+const copyBtn = document.getElementById("copyBtn");
+const message = document.getElementById("message");
+const description = document.getElementById("description");
+
+let mode = "pair";
+let copyValue = "";
+
+function changeMode(newMode) {
+    mode = newMode;
+
+    pairTab.classList.toggle("active", mode === "pair");
+    qrTab.classList.toggle("active", mode === "qr");
+
+    description.textContent = mode === "pair"
+        ? "Enter your WhatsApp number with country code to generate a pairing code."
+        : "Generate a QR code and scan it using your own WhatsApp account.";
+
+    generateBtn.textContent = mode === "pair"
+        ? "GENERATE PAIR CODE"
+        : "GENERATE QR CODE";
+
+    result.style.display = "none";
+    message.textContent = "";
+    copyValue = "";
+
+    copyBtn.classList.remove("hidden");
+}
+
+pairTab.addEventListener("click", () => changeMode("pair"));
+qrTab.addEventListener("click", () => changeMode("qr"));
+
+form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const number = phone.value.replace(/\D/g, "");
+
+    if (mode === "pair" && !/^\d{10,15}$/.test(number)) {
+        message.textContent = "Please enter a valid international phone number.";
+        return;
+    }
+
+    generateBtn.disabled = true;
+    generateBtn.textContent = "PLEASE WAIT...";
+
+    result.style.display = "none";
+    message.textContent = "Connecting to server...";
+    code.textContent = "";
+    qrImage.classList.add("hidden");
+    copyValue = "";
+
+    try {
+        // Pair route uses the phone number.
+        // QR route in the supplied qr.js does not require it.
+        const endpoint = mode === "pair"
+            ? `/pair?number=${encodeURIComponent(number)}`
+            : "/qr";
+
+        const response = await fetch(endpoint);
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                data.message ||
+                data.error ||
+                data.code ||
+                "Server request failed."
+            );
+        }
+
+        result.style.display = "block";
+
+        if (mode === "pair") {
+            if (!data.code) {
+                throw new Error("Pair code was not returned by the server.");
+            }
+
+            resultTitle.textContent = "YOUR PAIR CODE";
+            code.textContent = data.code;
+            copyValue = data.code;
+            message.textContent = data.message || "Pair code generated.";
+        } else {
+            if (!data.qr) {
+                throw new Error("QR image was not returned by the server.");
+            }
+
+            resultTitle.textContent = "YOUR QR CODE";
+            qrImage.src = data.qr;
+            qrImage.classList.remove("hidden");
+            copyBtn.classList.add("hidden");
+
+            message.textContent =
+                data.message || "Scan the QR code with your own WhatsApp.";
+        }
+
+    } catch (error) {
+        result.style.display = "none";
+        message.textContent = error.message;
+    } finally {
+        generateBtn.disabled = false;
+
+        generateBtn.textContent = mode === "pair"
+            ? "GENERATE PAIR CODE"
+            : "GENERATE QR CODE";
+    }
+});
+
+copyBtn.addEventListener("click", async () => {
+    if (!copyValue) return;
+
+    try {
+        await navigator.clipboard.writeText(copyValue);
+        message.textContent = "Pair code copied successfully!";
+    } catch {
+        message.textContent = "Copy failed. Please copy the code manually.";
+    }
+});
+</script>
+
+</body>
+</html>
