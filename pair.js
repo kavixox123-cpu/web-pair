@@ -3,6 +3,7 @@ import express from "express";
 import fs from "fs";
 import path from "path";
 import pino from "pino";
+
 import {
     makeWASocket,
     useMultiFileAuthState,
@@ -11,6 +12,7 @@ import {
     Browsers,
     fetchLatestBaileysVersion,
 } from "@whiskeysockets/baileys";
+
 import pn from "awesome-phonenumber";
 import { fileURLToPath } from "url";
 
@@ -20,7 +22,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const SESSION_DIR = path.join(__dirname, "sessions");
-const logger = pino({ level: "silent" });
+const logger = pino({ level: "warn" });
 
 const activeSessions = new Map();
 
@@ -48,21 +50,22 @@ function validateNumber(number) {
 
 router.get("/", async (req, res) => {
     let num;
+    let socket;
 
     try {
         num = validateNumber(req.query.number);
 
         if (!num) {
             return res.status(400).json({
-                error: "Invalid phone number",
-                message: "Enter a valid international phone number."
+                status: "error",
+                message: "Invalid phone number."
             });
         }
 
         if (activeSessions.has(num)) {
             return res.status(409).json({
-                error: "Session already active",
-                message: "A pairing request is already running."
+                status: "error",
+                message: "Pairing request already active."
             });
         }
 
@@ -77,14 +80,18 @@ router.get("/", async (req, res) => {
 
         if (state.creds.registered) {
             return res.status(409).json({
-                error: "Already registered",
-                message: "This WhatsApp session is already linked."
+                status: "error",
+                message: "This number is already linked. Use a new session."
             });
         }
 
+        console.log("[KAVI X PRO] Fetching WhatsApp version...");
+
         const { version } = await fetchLatestBaileysVersion();
 
-        const socket = makeWASocket({
+        console.log("[KAVI X PRO] Starting WhatsApp connection...");
+
+        socket = makeWASocket({
             version,
 
             auth: {
@@ -115,37 +122,51 @@ router.get("/", async (req, res) => {
         socket.ev.on("connection.update", (update) => {
             const { connection, lastDisconnect } = update;
 
+            if (connection === "connecting") {
+                console.log("[KAVI X PRO] Connecting...");
+            }
+
             if (connection === "open") {
-                console.log(`[KAVI X PRO] ${num} connected.`);
+                console.log("[KAVI X PRO] WhatsApp connected!");
             }
 
             if (connection === "close") {
                 console.log(
-                    `[KAVI X PRO] ${num} connection closed.`,
-                    lastDisconnect?.error?.message || ""
+                    "[KAVI X PRO] Connection closed:",
+                    lastDisconnect?.error?.message || "Unknown error"
                 );
 
                 activeSessions.delete(num);
             }
         });
 
-        await delay(2000);
+        // Allow the socket time to initialize.
+        await delay(5000);
+
+        console.log("[KAVI X PRO] Requesting pairing code...");
 
         const code = await socket.requestPairingCode(num);
 
-        const formattedCode =
-            code?.match(/.{1,4}/g)?.join("-") || code;
+        if (!code) {
+            throw new Error("WhatsApp returned an empty pairing code.");
+        }
 
-        console.log("[KAVI X PRO] Pair code generated.");
+        const formattedCode =
+            code.match(/.{1,4}/g)?.join("-") || code;
+
+        console.log("[KAVI X PRO] Pairing code generated successfully.");
 
         return res.status(200).json({
-            code: formattedCode,
             status: "success",
-            message: "Pair code generated successfully."
+            code: formattedCode,
+            message: "Pairing code generated successfully."
         });
 
     } catch (error) {
-        console.error("[KAVI X PRO] Pair Error:", error);
+        console.error(
+            "[KAVI X PRO] Pair Error:",
+            error?.stack || error
+        );
 
         if (num) {
             activeSessions.delete(num);
@@ -153,8 +174,9 @@ router.get("/", async (req, res) => {
 
         if (!res.headersSent) {
             return res.status(503).json({
-                error: "Service Unavailable",
-                message: "Unable to generate pairing code. Please try again."
+                status: "error",
+                message: "Unable to generate pairing code.",
+                error: error?.message || "Unknown error"
             });
         }
     }
